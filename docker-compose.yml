@@ -1,0 +1,187 @@
+name: attendance-system
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Worker/beat-এ বারবার লিখতে হবে না — YAML anchor দিয়ে শেয়ার
+x-celery-env: &celery-env
+  POSTGRES_HOST: db
+  REDIS_HOST: redis
+  RABBITMQ_HOST: rabbitmq
+
+x-celery-build: &celery-build
+  context: .
+  dockerfile: Dockerfile
+
+services:
+  # ---------------- FastAPI application ----------------
+  api:
+    build: *celery-build
+    image: attendance-api:latest
+    env_file: .env
+    environment:
+      POSTGRES_HOST: db
+      REDIS_HOST: redis
+      RABBITMQ_HOST: rabbitmq
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/docs').read()"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ---------------- PostgreSQL ----------------
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?POSTGRES_USER is required in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?POSTGRES_DB is required in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+    networks: [backend]
+    logging: *default-logging
+
+  # ---------------- Redis ----------------
+  redis:
+    image: redis:7-alpine
+    command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_PASSWORD\" --appendonly yes"]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?REDIS_PASSWORD is required in .env}
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli --no-auth-warning -a \"$$REDIS_PASSWORD\" ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+    networks: [backend]
+    logging: *default-logging
+
+  # ---------------- RabbitMQ ----------------
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER is required in .env}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?RABBITMQ_PASSWORD is required in .env}
+    ports:
+      - "127.0.0.1:15673:15672"   # management UI (local only)
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 6
+      start_period: 30s
+    restart: unless-stopped
+    networks: [backend]
+    logging: *default-logging
+
+  # ---------------- Celery Worker (emails queue) ----------------
+  worker:
+    build: *celery-build
+    image: attendance-api:latest
+    command: >
+      celery -A celery worker
+      -Q emails,default
+      -n worker@%h
+      --loglevel=info
+      --concurrency=4
+      --max-tasks-per-child=200
+      --time-limit=300
+      --soft-time-limit=240
+    env_file: .env
+    environment: *celery-env
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+    logging: *default-logging
+    healthcheck:
+      test: ["CMD-SHELL", "celery -A celery inspect ping -d worker@$$HOSTNAME || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+  # ---------------- Celery Beat (scheduled tasks) ----------------
+  beat:
+    build: *celery-build
+    image: attendance-api:latest
+    command: >
+      celery -A celery beat
+      --loglevel=info
+      --schedule=/tmp/celerybeat-schedule
+
+    env_file: .env
+    environment: *celery-env
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+    logging: *default-logging
+    volumes:
+      - beat_data:/var/lib/celery
+
+  # ---------------- Flower (monitoring UI, optional) ----------------
+  flower:
+    build: *celery-build
+    image: attendance-api:latest
+    command: >
+      celery -A celery flower
+      --port=5555
+      --basic_auth=${FLOWER_USER:-admin}:${FLOWER_PASSWORD:-admin}
+    env_file: .env
+    environment: *celery-env
+    ports:
+      - "127.0.0.1:5555:5555"   # local only
+    depends_on:
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
+    logging: *default-logging
+
+volumes:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:
+  beat_data:
+
+networks:
+  backend:
+    driver: bridge

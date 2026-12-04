@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef3f1; --surface:#ffffff; --ink:#10231e; --muted:#5d716a; --line:#d3ded9;
+  --brand:#0b6e4f; --brand-d:#085a41; --brand-ink:#ffffff; --panel:#0b3d2e; --panel-ink:#e6f2ed;
+  --accent:#e4572e; --danger:#c0392b; --ok:#127a4f; --ring:rgba(11,110,79,.28);
+  --font:"Hind Siliguri","Noto Sans Bengali","Segoe UI",Tahoma,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0c1512; --surface:#13201b; --ink:#e7f1ed; --muted:#8fa69d; --line:#27382f;
+    --brand:#2fa77d; --brand-d:#3fbf92; --brand-ink:#04140e; --panel:#071f17; --ring:rgba(47,167,125,.35);
+    --danger:#ef6b5b; --ok:#4cc79a; color-scheme:dark}
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.6;
+  display:grid;place-items:center;padding:20px}
+.shell{width:100%;max-width:980px;min-height:620px;display:grid;grid-template-columns:5fr 6fr;
+  background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+/* ---------- left panel ---------- */
+.panel{background:var(--panel);color:var(--panel-ink);padding:36px 32px;display:flex;flex-direction:column;
+  justify-content:space-between;gap:24px}
+.brand{font-weight:700;font-size:1.15rem;display:flex;align-items:center;gap:10px}
+.brand i{width:14px;height:14px;border-radius:50%;background:var(--accent);display:inline-block}
+.headline{font-size:1.65rem;line-height:1.35;font-weight:700;max-width:18ch}
+.lead{opacity:.8;font-size:.95rem;margin-top:8px;max-width:36ch}
+.sheet{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:14px 16px}
+.sheet-h{display:flex;justify-content:space-between;font-size:.85rem;opacity:.85;margin-bottom:10px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.grid b{font-weight:500;font-size:.72rem;opacity:.6;text-align:center}
+.grid i{aspect-ratio:1;border-radius:4px;background:#2fa77d}
+.grid i.l{background:#e0a21f}.grid i.a{background:var(--accent)}.grid i.h{background:rgba(255,255,255,.14)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:.78rem;opacity:.85}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;background:#2fa77d}
+.legend .l::before{background:#e0a21f}.legend .a::before{background:var(--accent)}
+.feat{list-style:none;padding:0;display:grid;gap:8px;font-size:.92rem}
+.feat li{padding-left:22px;position:relative;opacity:.9}
+.feat li::before{content:"";position:absolute;left:2px;top:.55em;width:9px;height:5px;border-left:2px solid #2fa77d;border-bottom:2px solid #2fa77d;transform:rotate(-45deg)}
+/* ---------- right side ---------- */
+.main{padding:36px clamp(22px,5vw,48px);display:flex;flex-direction:column;justify-content:center}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);margin-bottom:26px}
+.tabs button{background:none;border:0;padding:12px 0;font:inherit;font-weight:600;color:var(--muted);
+  cursor:pointer;border-bottom:3px solid transparent;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--brand);border-color:var(--brand)}
+h1{font-size:1.6rem;line-height:1.3;margin-bottom:4px}
+.sub{color:var(--muted);margin-bottom:22px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.field{margin-bottom:14px;position:relative}
+label{display:block;font-weight:500;font-size:.92rem;margin-bottom:5px}
+input{width:100%;font:inherit;color:var(--ink);background:transparent;border:1.5px solid var(--line);
+  border-radius:8px;padding:10px 12px;transition:border-color .15s,box-shadow .15s}
+input::placeholder{color:var(--muted);opacity:.7}
+input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px var(--ring)}
+.field.bad input{border-color:var(--danger)}
+.field.good input{border-color:var(--ok)}
+.err{color:var(--danger);font-size:.82rem;min-height:1.2em;margin-top:3px}
+.eye{position:absolute;right:8px;top:31px;background:none;border:0;color:var(--brand);font:inherit;
+  font-size:.82rem;font-weight:600;cursor:pointer;padding:4px 6px}
+.field.pw input{padding-right:70px}
+.meter{display:flex;gap:4px;margin-top:6px}
+.meter span{height:4px;flex:1;border-radius:2px;background:var(--line);transition:background .2s}
+.meter[data-s="1"] span:nth-child(-n+1){background:var(--danger)}
+.meter[data-s="2"] span:nth-child(-n+2){background:#d98a1c}
+.meter[data-s="3"] span:nth-child(-n+3){background:#7fa82a}
+.meter[data-s="4"] span{background:var(--ok)}
+.meter-t{font-size:.78rem;color:var(--muted);margin-top:2px;min-height:1.2em}
+.btn{width:100%;font:inherit;font-weight:600;border:0;border-radius:8px;padding:12px 16px;cursor:pointer;
+  background:var(--brand);color:var(--brand-ink);transition:background .15s;margin-top:6px}
+.btn:hover{background:var(--brand-d)}
+.btn:focus-visible,.tabs button:focus-visible,.eye:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.btn:disabled{opacity:.65;cursor:wait}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.ghost:hover{border-color:var(--brand);color:var(--brand)}
+.btn.danger{background:transparent;color:var(--danger);border:1.5px solid var(--danger)}
+.alt{text-align:center;color:var(--muted);margin-top:18px;font-size:.93rem}
+.alt a{color:var(--brand);font-weight:600;cursor:pointer;text-decoration:none}
+.alt a:hover{text-decoration:underline}
+/* dashboard */
+.who{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.avatar{width:52px;height:52px;border-radius:50%;background:var(--brand);color:var(--brand-ink);
+  display:grid;place-items:center;font-weight:700;font-size:1.2rem}
+dl{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;border:1px solid var(--line);
+  border-radius:10px;padding:16px 18px;margin-bottom:20px}
+dt{color:var(--muted)} dd{font-weight:600;word-break:break-all}
+.badge{display:inline-block;padding:1px 10px;border-radius:99px;background:var(--ring);color:var(--brand);font-size:.85rem}
+.badge.ok{background:rgba(18,122,79,.15);color:var(--ok)}
+.badge.no{background:rgba(192,57,43,.15);color:var(--danger)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.actions .btn{margin-top:0}
+/* OTP */
+.otp-row{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:14px 0 8px}
+.otp-row input{text-align:center;font-size:1.3rem;font-weight:700;font-family:monospace;padding:12px 0}
+.otp-meta{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--muted);margin-bottom:12px}
+.otp-meta .timer{font-variant-numeric:tabular-nums}
+.otp-meta .timer.warn{color:#d98a1c}
+.otp-meta .timer.expired{color:var(--danger)}
+.otp-meta a{color:var(--brand);font-weight:600;cursor:pointer;text-decoration:none}
+.otp-meta a:hover{text-decoration:underline}
+/* toast */
+#toasts{position:fixed;top:16px;right:16px;display:grid;gap:8px;z-index:9;max-width:min(92vw,380px)}
+.toast{background:var(--ink);color:var(--bg);padding:11px 16px;border-radius:8px;font-size:.93rem;
+  border-left:5px solid var(--ok);box-shadow:0 6px 20px rgba(0,0,0,.25);animation:slide .25s ease}
+.toast.err{border-color:var(--danger)}
+.toast.info{border-color:var(--brand)}
+@keyframes slide{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:none}}
+[hidden]{display:none!important}
+@media (max-width:820px){
+  body{padding:0;place-items:stretch}
+  .shell{grid-template-columns:1fr;border-radius:0;border:0;min-height:100vh}
+  .panel{padding:18px 24px}
+  .panel .headline,.panel .lead,.panel .sheet,.panel .feat{display:none}
+}
+@media (max-width:480px){.row{grid-template-columns:1fr;gap:0} .otp-row{gap:5px} .otp-row input{font-size:1.1rem;padding:10px 0}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <!-- ================ LEFT PANEL ================ -->
+  <aside class="panel">
+    <div class="brand"><i></i>অ্যাটেনডেন্স ম্যানেজমেন্ট সিস্টেম</div>
+    <div>
+      <h2 class="headline">হাজিরা, ছুটি ও রিপোর্ট এক জায়গায়</h2>
+      <p class="lead">কর্মী ও শিক্ষার্থীর উপস্থিতি রেকর্ড করুন, মাসিক হিসাব দেখুন।</p>
+    </div>
+    <div class="sheet" aria-hidden="true">
+      <div class="sheet-h"><span>মাসিক হাজিরা (নমুনা)</span><span>৯৫% উপস্থিতি</span></div>
+      <div class="grid" id="grid"></div>
+      <div class="legend"><span>উপস্থিত</span><span class="l">দেরি</span><span class="a">অনুপস্থিত</span></div>
+    </div>
+    <ul class="feat">
+      <li>দৈনিক ও মাসিক হাজিরা রিপোর্ট</li>
+      <li>ছুটির আবেদন ও অনুমোদন</li>
+      <li>ভূমিকা অনুযায়ী নিরাপদ অ্যাক্সেস</li>
+    </ul>
+  </aside>
+
+  <!-- ================ RIGHT MAIN ================ -->
+  <main class="main">
+    <div class="tabs" id="tabs" role="tablist">
+      <button role="tab" data-go="login" aria-selected="true">লগইন</button>
+      <button role="tab" data-go="register" aria-selected="false">নতুন অ্যাকাউন্ট</button>
+    </div>
+
+    <!-- ---------- LOGIN ---------- -->
+    <section data-view="login">
+      <h1>আবার স্বাগতম</h1>
+      <p class="sub">ইমেইল ও পাসওয়ার্ড দিয়ে প্রবেশ করুন।</p>
+      <form id="loginForm" novalidate>
+        <div class="field"><label for="l_email">ইমেইল</label>
+          <input id="l_email" name="email" type="email" autocomplete="email" placeholder="you@example.com">
+          <div class="err"></div></div>
+        <div class="field pw"><label for="l_password">পাসওয়ার্ড</label>
+          <input id="l_password" name="password" type="password" autocomplete="current-password">
+          <button type="button" class="eye" data-eye>দেখান</button>
+          <div class="err"></div></div>
+        <button class="btn" type="submit">লগইন করুন</button>
+      </form>
+      <p class="alt">অ্যাকাউন্ট নেই? <a data-go="register">নতুন অ্যাকাউন্ট খুলুন</a></p>
+    </section>
+
+    <!-- ---------- REGISTER ---------- -->
+    <section data-view="register" hidden>
+      <h1>অ্যাকাউন্ট খুলুন</h1>
+      <p class="sub">নিচের তথ্যগুলো দিন, এক মিনিটের বেশি লাগবে না।</p>
+      <form id="regForm" novalidate>
+        <div class="row">
+          <div class="field"><label for="r_first">নামের প্রথম অংশ</label>
+            <input id="r_first" name="first_name" autocomplete="given-name"><div class="err"></div></div>
+          <div class="field"><label for="r_last">নামের শেষ অংশ</label>
+            <input id="r_last" name="last_name" autocomplete="family-name"><div class="err"></div></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="r_email">ইমেইল</label>
+            <input id="r_email" name="email" type="email" autocomplete="email"><div class="err"></div></div>
+          <div class="field"><label for="r_phone">ফোন নম্বর</label>
+            <input id="r_phone" name="phone" type="tel" autocomplete="tel"
+                   placeholder="+880" maxlength="17">
+            <div class="err"></div></div>
+        </div>
+        <div class="field pw"><label for="r_pass">পাসওয়ার্ড</label>
+          <input id="r_pass" name="password" type="password" autocomplete="new-password">
+          <button type="button" class="eye" data-eye>দেখান</button>
+          <div class="meter" id="meter" data-s="0"><span></span><span></span><span></span><span></span></div>
+          <div class="meter-t" id="meterT"></div>
+          <div class="err"></div></div>
+        <div class="field pw"><label for="r_conf">পাসওয়ার্ড আবার লিখুন</label>
+          <input id="r_conf" name="confirm_password" type="password" autocomplete="new-password">
+          <button type="button" class="eye" data-eye>দেখান</button>
+          <div class="err"></div></div>
+        <button class="btn" type="submit">অ্যাকাউন্ট খুলুন</button>
+      </form>
+      <p class="alt">আগেই অ্যাকাউন্ট আছে? <a data-go="login">লগইন করুন</a></p>
+    </section>
+
+    <!-- ---------- OTP ---------- -->
+    <section data-view="otp" hidden>
+      <h1>📧 ইমেইল ভেরিফিকেশন</h1>
+      <p class="sub">
+        <b id="otpEmail" style="color:var(--ink)">—</b> এ পাঠানো ৬-ডিজিটের OTP দিন
+      </p>
+      <form id="otpForm" novalidate>
+        <div class="otp-row" id="otpRow">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="\d" autocomplete="one-time-code">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="\d">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="\d">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="\d">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="\d">
+          <input type="text" maxlength="1" inputmode="numeric" pattern="\d">
+        </div>
+        <div class="otp-meta">
+          <span>মেয়াদ: <span class="timer" id="otpTimer">10:00</span></span>
+          <a id="resendOtp">OTP আবার পাঠান</a>
+        </div>
+        <div class="err" id="otpErr" style="margin-bottom:8px"></div>
+        <button class="btn" type="submit">ভেরিফাই করুন</button>
+      </form>
+      <p class="alt"><a data-go="login">← লগইনে ফিরুন</a></p>
+    </section>
+
+    <!-- ---------- DASHBOARD ---------- -->
+    <section data-view="dash" hidden>
+      <div class="who"><div class="avatar" id="avatar">U</div>
+        <div><h1>আপনি লগইন করা আছেন</h1><p class="sub" style="margin:0">সেশন চালু আছে।</p></div></div>
+      <dl>
+        <dt>নাম</dt><dd id="d_name">-</dd>
+        <dt>ইমেইল</dt><dd id="d_email">-</dd>
+        <dt>ফোন</dt><dd id="d_phone">-</dd>
+        <dt>ভূমিকা</dt><dd><span class="badge" id="d_role">-</span></dd>
+        <dt>স্ট্যাটাস</dt><dd><span class="badge" id="d_verified">-</span></dd>
+        <dt>অ্যাক্সেস টোকেনের মেয়াদ</dt><dd id="d_exp">-</dd>
+      </dl>
+      <div class="actions">
+        <button class="btn ghost" id="refreshBtn">টোকেন রিফ্রেশ করুন</button>
+        <button class="btn danger" id="logoutBtn">লগআউট</button>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>
+/* =========================================================
+   কনফিগ
+   ========================================================= */
+const API_BASE = "http://localhost:8000";
+
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+
+/* =========================================================
+   টোকেন স্টোরেজ
+   ========================================================= */
+const tokens = {
+  get a() { try { return localStorage.getItem("access_token"); } catch { return null; } },
+  get r() { try { return localStorage.getItem("refresh_token"); } catch { return null; } },
+  set(a, r) {
+    try {
+      localStorage.setItem("access_token", a);
+      localStorage.setItem("refresh_token", r);
+    } catch {}
+  },
+  clear() {
+    try {
+      localStorage.removeItem("access_token");
+      localStorage.removeItem("refresh_token");
+    } catch {}
+  }
+};
+
+/* =========================================================
+   টোস্ট
+   ========================================================= */
+function toast(msg, type = "ok") {
+  const t = document.createElement("div");
+  t.className = "toast" + (type === "err" ? " err" : type === "info" ? " info" : "");
+  t.textContent = msg;
+  $("#toasts").appendChild(t);
+  setTimeout(() => t.remove(), 4500);
+}
+
+/* =========================================================
+   API হেল্পার
+   ========================================================= */
+function parseErr(d) {
+  if (!d || !d.detail) return "";
+  if (Array.isArray(d.detail)) {
+    return d.detail.map(x => {
+      const field = Array.isArray(x.loc) ? x.loc[x.loc.length - 1] : "";
+      const msg = (x.msg || "").replace(/^Value error, /, "");
+      return field ? `${field}: ${msg}` : msg;
+    }).join(" | ");
+  }
+  return String(d.detail);
+}
+
+async function api(path, { method = "GET", body, form, auth = true } = {}, retry = true) {
+  const headers = {};
+  if (form) headers["Content-Type"] = "application/x-www-form-urlencoded";
+  else if (body) headers["Content-Type"] = "application/json";
+  if (auth && tokens.a) headers.Authorization = "Bearer " + tokens.a;
+
+  let res;
+  try {
+    res = await fetch(API_BASE + path, {
+      method, headers,
+      body: form ? new URLSearchParams(form) : body ? JSON.stringify(body) : undefined
+    });
+  } catch {
+    throw new Error("সার্ভারে সংযোগ হচ্ছে না। ব্যাকএন্ড চালু আছে কি না দেখুন।");
+  }
+
+  const data = await res.json().catch(() => ({}));
+
+  // অটো-রিফ্রেশ (একবার)
+  if (res.status === 401 && auth && retry && tokens.r && path !== "/auth/refresh") {
+    if (await doRefresh(true)) return api(path, { method, body, form, auth }, false);
+  }
+
+  if (!res.ok) throw new Error(parseErr(data) || "কিছু একটা সমস্যা হয়েছে (" + res.status + ")");
+  return data;
+}
+
+async function doRefresh(silent = false) {
+  try {
+    const d = await api("/auth/refresh",
+      { method: "POST", body: { refresh_token: tokens.r }, auth: false }, false);
+    tokens.set(d.access_token, d.refresh_token);
+    if (!silent) toast("টোকেন রিফ্রেশ হয়েছে");
+    await renderDash();
+    return true;
+  } catch (e) {
+    if (silent) {
+      tokens.clear();
+      show("login");
+      toast("সেশন শেষ হয়েছে, আবার লগইন করুন", "err");
+    } else {
+      toast(e.message, "err");
+    }
+    return false;
+  }
+}
+
+/* =========================================================
+   ভিউ পরিবর্তন
+   ========================================================= */
+function show(name) {
+  $$("[data-view]").forEach(s => s.hidden = s.dataset.view !== name);
+  const authView = name === "login" || name === "register";
+  $("#tabs").hidden = !authView;
+  $$("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.go === name));
+  if (name === "dash") renderDash();
+  const first = $(`[data-view="${name}"] input`);
+  if (first) first.focus();
+}
+
+document.addEventListener("click", e => {
+  const go = e.target.closest("[data-go]");
+  if (go) show(go.dataset.go);
+
+  const eye = e.target.closest("[data-eye]");
+  if (eye) {
+    const inp = eye.parentElement.querySelector("input");
+    const hide = inp.type === "password";
+    inp.type = hide ? "text" : "password";
+    eye.textContent = hide ? "লুকান" : "দেখান";
+  }
+});
+
+/* =========================================================
+   ভ্যালিডেশন — ব্যাকএন্ডের schemas.py এর সাথে ১০০% মিল
+   ========================================================= */
+const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// বাংলাদেশি ফোন নম্বরের regex (ব্যাকএন্ডের সাথে হুবহু)
+const BD_PHONE_REGEX = /^(?:\+?88|0088)?0?1[3-9]\d{8}$/;
+
+function isValidBDPhone(raw) {
+  if (!raw || typeof raw !== "string") return false;
+  const cleaned = raw.trim().replace(/[\s\-\(\)]/g, "");
+  if (!cleaned) return false;
+  if (!/^\+?\d+$/.test(cleaned)) return false;
+  return BD_PHONE_REGEX.test(cleaned);
+}
+
+const rules = {
+  first_name: v => v.trim().length >= 2 || "কমপক্ষে ২ অক্ষর দিন",
+  last_name:  v => v.trim().length >= 2 || "কমপক্ষে ২ অক্ষর দিন",
+  email:      v => emailRe.test(v.trim()) || "সঠিক ইমেইল দিন",
+  phone:      v => isValidBDPhone(v) ||
+                "সঠিক বাংলাদেশি মোবাইল নম্বর দিন (যেমন: 01712345678 বা +8801712345678)",
+  password:   v => (v.length >= 8 && v.length <= 72) ||
+                "পাসওয়ার্ড ৮ থেকে ৭২ অক্ষরের মধ্যে হতে হবে"
+};
+
+function setErr(input, msg) {
+  const f = input.closest(".field");
+  if (!f) return;
+  f.classList.toggle("bad", !!msg);
+  f.classList.toggle("good", !msg && input.value.trim().length > 0);
+  const errEl = f.querySelector(".err");
+  if (errEl) errEl.textContent = msg || "";
+}
+
+function validate(form, extra = {}) {
+  let ok = true;
+  $$("input", form).forEach(inp => {
+    const ruleFn = extra[inp.name] || rules[inp.name];
+    const res = ruleFn ? ruleFn(inp.value) : true;
+    setErr(inp, res === true ? "" : res);
+    if (res !== true) ok = false;
+  });
+  return ok;
+}
+
+function busy(btn, on, label) {
+  btn.disabled = on;
+  btn.textContent = on ? "অপেক্ষা করুন..." : label;
+}
+
+/* ---------- পাসওয়ার্ড স্ট্রেংথ ---------- */
+$("#r_pass").addEventListener("input", e => {
+  const v = e.target.value;
+  let s = 0;
+  if (v.length >= 8) s++;
+  if (/[a-z]/.test(v) && /[A-Z]/.test(v)) s++;
+  if (/\d/.test(v)) s++;
+  if (/[^A-Za-z0-9]/.test(v) && v.length >= 10) s++;
+  if (!v) s = 0;
+  $("#meter").dataset.s = s;
+  $("#meterT").textContent = ["", "দুর্বল", "মোটামুটি", "ভালো", "শক্তিশালী"][s];
+});
+
+/* ---------- ফোন ইনপুট লাইভ ফিডব্যাক ---------- */
+const phoneInput = $("#r_phone");
+if (phoneInput) {
+  // শুধু ডিজিট, +, স্পেস, ড্যাশ, ব্র্যাকেট অনুমোদন
+  phoneInput.addEventListener("input", e => {
+    e.target.value = e.target.value.replace(/[^\d+\s\-\(\)]/g, "");
+  });
+  // ব্লার হলে ভ্যালিডেশন
+  phoneInput.addEventListener("blur", () => {
+    const v = phoneInput.value.trim();
+    if (!v) { setErr(phoneInput, ""); return; }
+    setErr(phoneInput, isValidBDPhone(v) ? "" : "সঠিক বাংলাদেশি মোবাইল নম্বর দিন");
+  });
+}
+
+/* ---------- confirm_password লাইভ চেক ---------- */
+$("#r_conf").addEventListener("blur", () => {
+  const p = $("#r_pass").value;
+  const c = $("#r_conf").value;
+  if (!c) { setErr($("#r_conf"), ""); return; }
+  setErr($("#r_conf"), p === c ? "" : "পাসওয়ার্ড দুটি মিলছে না");
+});
+
+/* =========================================================
+   লগইন
+   ========================================================= */
+$("#loginForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, btn = $(".btn", f);
+  if (!validate(f, { password: v => !!v || "পাসওয়ার্ড লিখুন" })) return;
+  busy(btn, true);
+  try {
+    const d = await api("/auth/login", {
+      method: "POST", auth: false,
+      form: { username: f.email.value.trim(), password: f.password.value }
+    });
+    tokens.set(d.access_token, d.refresh_token);
+    f.reset();
+    toast("লগইন সফল হয়েছে");
+    show("dash");
+  } catch (err) { toast(err.message, "err"); }
+  busy(btn, false, "লগইন করুন");
+});
+
+/* =========================================================
+   রেজিস্টার → OTP স্ক্রিনে যাওয়া
+   ========================================================= */
+$("#regForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = e.target, btn = $(".btn", f);
+  const same = v => v === f.password.value || "পাসওয়ার্ড দুটি মিলছে না";
+  if (!validate(f, { confirm_password: same })) return;
+  busy(btn, true);
+  try {
+    await api("/auth/register", {
+      method: "POST", auth: false,
+      body: {
+        first_name: f.first_name.value.trim(),
+        last_name: f.last_name.value.trim(),
+        email: f.email.value.trim(),
+        phone: f.phone.value.trim(),
+        password: f.password.value,
+        confirm_password: f.confirm_password.value
+      }
+    });
+    const mail = f.email.value.trim();
+    f.reset();
+    $("#meter").dataset.s = 0;
+    $("#meterT").textContent = "";
+
+    // OTP স্ক্রিনে যাওয়া
+    pendingVerifyEmail = mail;
+    $("#otpEmail").textContent = mail;
+    clearOtpInputs();
+    startOtpTimer(600);
+    toast("রেজিস্ট্রেশন সফল! ইমেইলে OTP পাঠানো হয়েছে", "info");
+    show("otp");
+  } catch (err) { toast(err.message, "err"); }
+  busy(btn, false, "অ্যাকাউন্ট খুলুন");
+});
+
+/* =========================================================
+   OTP ইনপুট
+   ========================================================= */
+let pendingVerifyEmail = null;
+let otpTimerId = null;
+let otpExpiresAt = 0;
+
+function initOtpInputs() {
+  const inputs = $$("#otpRow input");
+  inputs.forEach((inp, idx) => {
+    inp.addEventListener("input", () => {
+      inp.value = inp.value.replace(/\D/g, "").slice(0, 1);
+      if (inp.value && idx < inputs.length - 1) inputs[idx + 1].focus();
+    });
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Backspace" && !inp.value && idx > 0) {
+        inputs[idx - 1].focus();
+        inputs[idx - 1].value = "";
+        e.preventDefault();
+      } else if (e.key === "ArrowLeft" && idx > 0) {
+        inputs[idx - 1].focus();
+      } else if (e.key === "ArrowRight" && idx < inputs.length - 1) {
+        inputs[idx + 1].focus();
+      }
+    });
+    inp.addEventListener("paste", e => {
+      e.preventDefault();
+      const text = (e.clipboardData || window.clipboardData).getData("text")
+        .replace(/\D/g, "").slice(0, inputs.length);
+      text.split("").forEach((ch, i) => inputs[i].value = ch);
+      const next = Math.min(text.length, inputs.length - 1);
+      inputs[next].focus();
+    });
+  });
+}
+
+function getOtpValue() {
+  return $$("#otpRow input").map(i => i.value).join("");
+}
+
+function clearOtpInputs() {
+  $$("#otpRow input").forEach(i => i.value = "");
+  const first = $("#otpRow input");
+  if (first) first.focus();
+}
+
+function startOtpTimer(seconds = 600) {
+  stopOtpTimer();
+  otpExpiresAt = Date.now() + seconds * 1000;
+  const el = $("#otpTimer");
+  el.className = "timer";
+  const tick = () => {
+    const remain = Math.max(0, Math.floor((otpExpiresAt - Date.now()) / 1000));
+    const m = String(Math.floor(remain / 60)).padStart(2, "0");
+    const s = String(remain % 60).padStart(2, "0");
+    el.textContent = `${m}:${s}`;
+    if (remain <= 0) { el.className = "timer expired"; stopOtpTimer(); }
+    else if (remain <= 60) { el.className = "timer warn"; }
+  };
+  tick();
+  otpTimerId = setInterval(tick, 1000);
+}
+
+function stopOtpTimer() {
+  if (otpTimerId) { clearInterval(otpTimerId); otpTimerId = null; }
+}
+
+initOtpInputs();
+
+/* ---------- OTP সাবমিট ---------- */
+$("#otpForm").addEventListener("submit", async e => {
+  e.preventDefault();
+  const btn = $(".btn", e.target);
+  const otp = getOtpValue();
+  const errEl = $("#otpErr");
+
+  if (!pendingVerifyEmail) {
+    errEl.textContent = "ইমেইল পাওয়া যায়নি। আবার রেজিস্টার করুন।";
+    return;
+  }
+  if (!/^\d{6}$/.test(otp)) {
+    errEl.textContent = "৬-ডিজিটের OTP দিন";
+    return;
+  }
+  errEl.textContent = "";
+  busy(btn, true);
+  try {
+    await api("/auth/verify-otp", {
+      method: "POST", auth: false,
+      body: { email: pendingVerifyEmail, otp }
+    });
+    stopOtpTimer();
+    toast("✅ ইমেইল ভেরিফাইড! এবার লগইন করুন", "info");
+    clearOtpInputs();
+    $("#l_email").value = pendingVerifyEmail;
+    show("login");
+    $("#l_password").focus();
+  } catch (err) {
+    errEl.textContent = err.message;
+    clearOtpInputs();
+  }
+  busy(btn, false, "ভেরিফাই করুন");
+});
+
+/* ---------- OTP রিসেন্ড ---------- */
+$("#resendOtp").addEventListener("click", async () => {
+  if (!pendingVerifyEmail) { toast("প্রথমে রেজিস্টার করুন", "err"); return; }
+  try {
+    await api("/auth/resend-otp", {
+      method: "POST", auth: false,
+      body: { email: pendingVerifyEmail }
+    });
+    clearOtpInputs();
+    startOtpTimer(600);
+    toast("নতুন OTP পাঠানো হয়েছে", "info");
+  } catch (err) {
+    toast(err.message, "err");
+  }
+});
+
+/* =========================================================
+   ড্যাশবোর্ড
+   ========================================================= */
+function decodeJwt(t) {
+  try {
+    return JSON.parse(atob(t.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+  } catch { return null; }
+}
+const bn = n => String(n).replace(/\d/g, d => "০১২৩৪৫৬৭৮৯"[d]);
+let expTimer;
+
+async function renderDash() {
+  const p = tokens.a && decodeJwt(tokens.a);
+  if (!p) return;
+
+  // টোকেন থেকে মৌলিক তথ্য
+  $("#d_role").textContent = p.role || "user";
+  $("#avatar").textContent = (p.role || "U")[0].toUpperCase();
+
+  // ব্যাকএন্ড থেকে সম্পূর্ণ প্রোফাইল
+  try {
+    const me = await api("/auth/me");
+    const fullName = `${me.first_name || ""} ${me.last_name || ""}`.trim() || "User";
+    $("#avatar").textContent = (
+      (me.first_name?.[0] || "") + (me.last_name?.[0] || "")
+    ).toUpperCase() || "U";
+    $("#d_name").textContent = fullName;
+    $("#d_email").textContent = me.email || "-";
+    $("#d_phone").textContent = me.phone || "-";
+    $("#d_role").textContent = me.role || "user";
+
+    const v = $("#d_verified");
+    if (me.is_verified) {
+      v.textContent = "✓ verified";
+      v.className = "badge ok";
+    } else {
+      v.textContent = "✕ unverified";
+      v.className = "badge no";
+    }
+  } catch {
+    // /auth/me ব্যর্থ হলে টোকেন থেকে fallback
+    $("#d_name").textContent = "-";
+    $("#d_email").textContent = "-";
+    $("#d_phone").textContent = "-";
+  }
+
+  // টোকেন মেয়াদ কাউন্টডাউন
+  clearInterval(expTimer);
+  const tick = () => {
+    const left = Math.max(0, p.exp - Math.floor(Date.now() / 1000));
+    $("#d_exp").textContent = left
+      ? bn(Math.floor(left / 60)) + " মিনিট " + bn(left % 60) + " সেকেন্ড বাকি"
+      : "মেয়াদ শেষ";
+  };
+  tick();
+  expTimer = setInterval(tick, 1000);
+}
+
+$("#refreshBtn").addEventListener("click", () => doRefresh(false));
+
+$("#logoutBtn").addEventListener("click", async () => {
+  try { await api("/auth/logout", { method: "POST" }, false); } catch {}
+  tokens.clear();
+  clearInterval(expTimer);
+  toast("লগআউট সফল হয়েছে");
+  show("login");
+});
+
+/* =========================================================
+   নমুনা হাজিরা গ্রিড
+   ========================================================= */
+(function sheet() {
+  const g = $("#grid");
+  ["রবি","সোম","মঙ্গল","বুধ","বৃহ","শুক্র","শনি"].forEach(d => {
+    const b = document.createElement("b");
+    b.textContent = d;
+    g.appendChild(b);
+  });
+  const work = "PPPPPPLPPPAPPPPPLPPP";
+  let k = 0;
+  for (let i = 0; i < 28; i++) {
+    const c = document.createElement("i");
+    if (i % 7 >= 5) c.className = "h";
+    else {
+      const t = work[k++];
+      if (t === "L") c.className = "l";
+      if (t === "A") c.className = "a";
+    }
+    g.appendChild(c);
+  }
+})();
+
+/* =========================================================
+   শুরুতে: টোকেন থাকলে ড্যাশবোর্ড
+   ========================================================= */
+show(tokens.a && decodeJwt(tokens.a) ? "dash" : "login");
+</script>
+</body>
+</html>
